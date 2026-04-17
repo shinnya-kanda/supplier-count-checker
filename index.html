@@ -1,1 +1,2086 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>件数手当確認</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f3f4f6;
+      color: #111827;
+    }
+    .wrap {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+    .panel {
+      background: #fff;
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    }
+    h1 {
+      font-size: 22px;
+      margin: 0 0 8px;
+    }
+    .sub {
+      color: #6b7280;
+      font-size: 14px;
+      margin: 0 0 14px;
+      line-height: 1.6;
+    }
+    .notice {
+      background: #eff6ff;
+      color: #1d4ed8;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 13px;
+      margin-bottom: 14px;
+    }
+    input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 14px 16px;
+      font-size: 16px;
+      border: 1px solid #d1d5db;
+      border-radius: 12px;
+      margin-bottom: 14px;
+    }
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      color: #6b7280;
+      font-size: 13px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .card {
+      background: #fafafa;
+      border: 1px solid #e5e7eb;
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .title {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .badge {
+      background: #eef2ff;
+      color: #3730a3;
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .rows {
+      display: grid;
+      gap: 8px;
+    }
+    .row {
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .label {
+      color: #6b7280;
+      font-weight: 600;
+      display: inline-block;
+      min-width: 90px;
+    }
+    .empty {
+      color: #6b7280;
+      padding: 18px 0 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="panel">
+      <h1>件数手当確認</h1>
+      <p class="sub">サプライヤ名を部分一致で検索すると、件数の考え方を表示します。</p>
+      <div class="notice">※ 集配を同時に行う場合、件数は1回分のみ。データ元: Excel「件数」シート</div>
+      <input id="searchInput" type="text" placeholder="例: アイシン、明石、TOP" />
+      <div class="meta">
+        <div id="hitCount">検索結果: 0件</div>
+        <div>登録件数: 136件</div>
+      </div>
+      <div id="results"></div>
+    </div>
+  </div>
 
+  <script>
+    const suppliers = [
+  {
+    "name": "TOP",
+    "workType": "集配",
+    "noudaiCount": 6,
+    "ippanCount": 0,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "作見",
+    "course": "作見",
+    "absenceRule": "特別設定のため適用外",
+    "revised": "22.9.26",
+    "note": "出荷荷量増加に伴い角底復路＋ラップ巻き量が増加したから"
+  },
+  {
+    "name": "TOP",
+    "workType": "集配",
+    "noudaiCount": 3,
+    "ippanCount": 0,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "作見",
+    "absenceRule": "通常件数のみ",
+    "revised": "26.2.5",
+    "note": "奥野さん了承済み（26.2.5）"
+  },
+  {
+    "name": "アイシン矢放BC",
+    "workType": "集荷",
+    "noudaiCount": 4,
+    "ippanCount": 0,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "河村",
+    "absenceRule": "未",
+    "revised": "",
+    "note": ""
+  },
+  {
+    "name": "アイシン福井",
+    "workType": "作業",
+    "noudaiCount": 3,
+    "ippanCount": 0,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "",
+    "absenceRule": "未",
+    "revised": "",
+    "note": "AWチケット発注"
+  },
+  {
+    "name": "アイシン福井",
+    "workType": "集配",
+    "noudaiCount": 3,
+    "ippanCount": 0,
+    "noudaiExtra": "納代３件ずつ追加",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "",
+    "absenceRule": "未",
+    "revised": "",
+    "note": ""
+  },
+  {
+    "name": "アイシン軽金属　光興業",
+    "workType": "集配",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "東",
+    "absenceRule": "一般２件",
+    "revised": "",
+    "note": ""
+  },
+  {
+    "name": "エイチアンドエフ",
+    "workType": "集配",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "岩田",
+    "absenceRule": "一般２件",
+    "revised": "",
+    "note": ""
+  },
+  {
+    "name": "オイル交換",
+    "workType": "オイル交換",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "",
+    "absenceRule": "設定なし",
+    "revised": "25.9.8",
+    "note": "交換のみの場合は日報作成不要。いつもの集配を行っている日報に交換分の件数を足す"
+  },
+  {
+    "name": "コマツ物流",
+    "workType": "集配",
+    "noudaiCount": 3,
+    "ippanCount": 0,
+    "noudaiExtra": "納代３件ずつ追加",
+    "ippanExtra": "",
+    "repeatRule": "納代３件ずつ追加",
+    "scope": "共通",
+    "course": "甚田・北野",
+    "absenceRule": "納代３件",
+    "revised": "",
+    "note": ""
+  },
+  {
+    "name": "コマツ粟津",
+    "workType": "仕分け",
+    "noudaiCount": 5,
+    "ippanCount": 0,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "出村",
+    "course": "",
+    "absenceRule": "特別設定のため適用外",
+    "revised": "24.12.11",
+    "note": "北上製作所分仕分け(24.8.11～納代３件→24.12.11～納代５件）"
+  },
+  {
+    "name": "コマツ粟津",
+    "workType": "仕分け",
+    "noudaiCount": 0,
+    "ippanCount": 5,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "前田",
+    "course": "",
+    "absenceRule": "特別設定のため適用外",
+    "revised": "",
+    "note": "NTN・吉村鉄工　仕分け（納代3件の代わりに一般5件）"
+  },
+  {
+    "name": "コマツ粟津",
+    "workType": "仕分け",
+    "noudaiCount": 0,
+    "ippanCount": 5,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "前田",
+    "course": "",
+    "absenceRule": "特別設定のため適用外",
+    "revised": "24.10.2",
+    "note": "ユーシン京都→コマツ粟津　往復　（納代３件の代わりに一般５件）"
+  },
+  {
+    "name": "コマツ粟津",
+    "workType": "仕分け",
+    "noudaiCount": 6,
+    "ippanCount": 0,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "北野",
+    "course": "",
+    "absenceRule": "特別設定のため適用外",
+    "revised": "23.11.1",
+    "note": "NTN＋他仕分け分"
+  },
+  {
+    "name": "コマツ粟津",
+    "workType": "仕分け",
+    "noudaiCount": 1,
+    "ippanCount": 0,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "甚田",
+    "course": "",
+    "absenceRule": "特別設定のため適用外",
+    "revised": "22.6.13",
+    "note": "コマツ粟津仕分け作業に対する件数手当"
+  },
+  {
+    "name": "コマツ粟津",
+    "workType": "仕分け",
+    "noudaiCount": 0,
+    "ippanCount": 5,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "田宮",
+    "course": "",
+    "absenceRule": "特別設定のため適用外",
+    "revised": "",
+    "note": "ＮＴＮ仕分け　納代がMAXで増やせないため、納代3件の代わりに一般5件"
+  },
+  {
+    "name": "コマツ粟津",
+    "workType": "仕分け",
+    "noudaiCount": 0,
+    "ippanCount": 5,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "石高",
+    "course": "",
+    "absenceRule": "特別設定のため適用外",
+    "revised": "24.10.2",
+    "note": "ユーシン京都→コマツ粟津　荷卸し　（納代３件の代わりに一般５件）"
+  },
+  {
+    "name": "コマツ粟津",
+    "workType": "仕分け",
+    "noudaiCount": 0,
+    "ippanCount": 5,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "西川",
+    "course": "",
+    "absenceRule": "特別設定のため適用外",
+    "revised": "23.4.24→変更24.7.11",
+    "note": "納代がMAXで増やせないため、納代3件の代わりに一般5件（３件→５件に変更）"
+  },
+  {
+    "name": "コマツ粟津",
+    "workType": "作業",
+    "noudaiCount": 0,
+    "ippanCount": 5,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "北野",
+    "course": "北野",
+    "absenceRule": "特別設定のため適用外",
+    "revised": "23.11.6",
+    "note": "工場内棚入れ　納代がMAXで増やせないため、納代3件の代わりに一般5件"
+  },
+  {
+    "name": "コマツ粟津",
+    "workType": "作業",
+    "noudaiCount": 0,
+    "ippanCount": 15,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "田宮",
+    "course": "",
+    "absenceRule": "特別設定のため適用外",
+    "revised": "26.4.10",
+    "note": "荷卸し　傭車荷卸し　書いてきた件数を付ける（通常一般15件）"
+  },
+  {
+    "name": "コマツ粟津",
+    "workType": "作業",
+    "noudaiCount": 0,
+    "ippanCount": 2,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "田宮",
+    "course": "",
+    "absenceRule": "特別設定のため適用外",
+    "revised": "24.3.7",
+    "note": "荷卸し　職長不在時のみ"
+  },
+  {
+    "name": "コマツ粟津",
+    "workType": "作業",
+    "noudaiCount": 0,
+    "ippanCount": 4,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "田宮",
+    "course": "",
+    "absenceRule": "特別設定のため適用外",
+    "revised": "23.8.29",
+    "note": "荷卸し　欠勤者対応で早く出勤して荷下ろし手伝いをしたときのみ"
+  },
+  {
+    "name": "コマツ粟津",
+    "workType": "移動",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "北村聖・甚田・田宮・石高・森・北野・西川・前田",
+    "absenceRule": "設定なし",
+    "revised": "",
+    "note": "納場違いの移動"
+  },
+  {
+    "name": "コマツ粟津",
+    "workType": "配達",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "前田",
+    "course": "前田",
+    "absenceRule": "特別設定のため適用外",
+    "revised": "20.3.12",
+    "note": "サンデンから2B6と2C6納場への配達は手卸しのため"
+  },
+  {
+    "name": "コマツ粟津",
+    "workType": "集荷",
+    "noudaiCount": 0,
+    "ippanCount": 5,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "江下",
+    "course": "江下",
+    "absenceRule": "特別設定のため適用外",
+    "revised": "23.12.14",
+    "note": "荷物がなくても集荷に入っている　納代がMAXで増やせないため、納代3件の代わりに一般5件"
+  },
+  {
+    "name": "コマツ粟津",
+    "workType": "集荷",
+    "noudaiCount": 0,
+    "ippanCount": 2,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "一般２件ずつ追加",
+    "scope": "西川",
+    "course": "西川",
+    "absenceRule": "特別設定のため適用外",
+    "revised": "23.10.11",
+    "note": "空の集荷はしているが商管で伝票をおこすため日報に記載できない代わり"
+  },
+  {
+    "name": "コマツ粟津",
+    "workType": "集配",
+    "noudaiCount": 3,
+    "ippanCount": 0,
+    "noudaiExtra": "納代３件ずつ追加",
+    "ippanExtra": "",
+    "repeatRule": "納代３件ずつ追加",
+    "scope": "共通",
+    "course": "北村聖・甚田・田宮・石高・森・北野・西川・前田",
+    "absenceRule": "通常件数＋納代３件",
+    "revised": "",
+    "note": ""
+  },
+  {
+    "name": "コマツ粟津",
+    "workType": "集配",
+    "noudaiCount": 9,
+    "ippanCount": 0,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "北野",
+    "course": "北野",
+    "absenceRule": "特別設定のため適用外",
+    "revised": "23.11.1",
+    "note": "粟津納入3回入場のため"
+  },
+  {
+    "name": "コマツ粟津・ＮＴＮ",
+    "workType": "仕分け",
+    "noudaiCount": 3,
+    "ippanCount": 0,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "石高",
+    "course": "",
+    "absenceRule": "特別設定のため適用外",
+    "revised": "22.6.13",
+    "note": "1日に両方の仕分けをしていても納代3件のみ"
+  },
+  {
+    "name": "コマツ金沢",
+    "workType": "検収",
+    "noudaiCount": 2,
+    "ippanCount": 0,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "中谷・澤田",
+    "absenceRule": "未",
+    "revised": "2022.9.27",
+    "note": ""
+  },
+  {
+    "name": "コマツ金沢",
+    "workType": "配達",
+    "noudaiCount": 4,
+    "ippanCount": 0,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "中谷・澤田・北村賢",
+    "absenceRule": "納代３件",
+    "revised": "変更2022.4.20",
+    "note": "荷量が増えたため納代２件→納代４件に変更"
+  },
+  {
+    "name": "コマツ金沢",
+    "workType": "集荷",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "中谷・澤田",
+    "absenceRule": "一般２件",
+    "revised": "2026.4.10",
+    "note": ""
+  },
+  {
+    "name": "コマツ金沢　第一→第二",
+    "workType": "横持ち",
+    "noudaiCount": 1,
+    "ippanCount": 0,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "中谷",
+    "absenceRule": "未",
+    "revised": "2025.7.23",
+    "note": "コマツ金沢第一工場→第二工場へ横持ち"
+  },
+  {
+    "name": "コマツ金沢　第二工場",
+    "workType": "配達",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "中谷・澤田・北村賢",
+    "absenceRule": "未",
+    "revised": "",
+    "note": ""
+  },
+  {
+    "name": "コマテック第二",
+    "workType": "集配",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "甚田",
+    "absenceRule": "一般２件",
+    "revised": "25.8.6",
+    "note": ""
+  },
+  {
+    "name": "コース外　一般",
+    "workType": "集配",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "甚田・江下・北野・高野",
+    "absenceRule": "設定なし",
+    "revised": "25.8.7",
+    "note": ""
+  },
+  {
+    "name": "サンエツ",
+    "workType": "集配",
+    "noudaiCount": 6,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "作見",
+    "absenceRule": "未",
+    "revised": "",
+    "note": "荷物は良善倉庫　納代６件、伝票はサンエツ一般１件"
+  },
+  {
+    "name": "サンエツ",
+    "workType": "集配",
+    "noudaiCount": 6,
+    "ippanCount": 0,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "奥野",
+    "course": "奥野",
+    "absenceRule": "通常件数のみ",
+    "revised": "23.2.10",
+    "note": "金曜日は集配はないが件数はつける"
+  },
+  {
+    "name": "ショーハツ第二",
+    "workType": "集配",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "甚田",
+    "absenceRule": "一般２件",
+    "revised": "25.8.6",
+    "note": ""
+  },
+  {
+    "name": "ジェイ・バス",
+    "workType": "集配",
+    "noudaiCount": 6,
+    "ippanCount": 0,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "納代１件ずつ追加",
+    "scope": "共通",
+    "course": "稲葉",
+    "absenceRule": "通常件数のみ",
+    "revised": "",
+    "note": ""
+  },
+  {
+    "name": "ジェイ・バス（タチエス）",
+    "workType": "配達",
+    "noudaiCount": 6,
+    "ippanCount": 0,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "稲葉",
+    "absenceRule": "通常件数のみ",
+    "revised": "26.2.10",
+    "note": "退職者穴埋めのため急遽対応依頼したため※配達のみ集荷は件数なし"
+  },
+  {
+    "name": "ジェイ・バス（日本板硝子）",
+    "workType": "配達",
+    "noudaiCount": 2,
+    "ippanCount": 0,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "河村",
+    "absenceRule": "通常件数のみ",
+    "revised": "22.9.6",
+    "note": "日本板硝子の【ガラス】の配達がある時は納代２件追加　稲葉さん乗り切らないため担当河村さんに変更後、ガラス分の件数はつけない　25.1010　神田所長"
+  },
+  {
+    "name": "ジェイ・バス（泰平電気）",
+    "workType": "仕分け",
+    "noudaiCount": 3,
+    "ippanCount": 0,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "稲葉",
+    "course": "",
+    "absenceRule": "特別設定のため適用外",
+    "revised": "25.3.20",
+    "note": "ジェイ・バス非稼働で納期混載で送られてきたときのみ仕分けが必要なため"
+  },
+  {
+    "name": "ソディック加賀",
+    "workType": "集配",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "河村",
+    "absenceRule": "一般２件",
+    "revised": "",
+    "note": ""
+  },
+  {
+    "name": "タイヤ交換",
+    "workType": "タイヤ交換",
+    "noudaiCount": 3,
+    "ippanCount": 0,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "",
+    "absenceRule": "設定なし",
+    "revised": "25.9.8",
+    "note": "交換のみの場合は日報作成不要。いつもの集配を行っている日報に交換分の件数を足す"
+  },
+  {
+    "name": "ダイワ",
+    "workType": "集配",
+    "noudaiCount": 0,
+    "ippanCount": 3,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "一般１件ずつ追加",
+    "scope": "共通",
+    "course": "北村聖",
+    "absenceRule": "一般３件",
+    "revised": "22.5.11",
+    "note": ""
+  },
+  {
+    "name": "テクノパックス",
+    "workType": "集配",
+    "noudaiCount": 3,
+    "ippanCount": 0,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "納代３件ずつ追加",
+    "scope": "共通",
+    "course": "津田・稲葉",
+    "absenceRule": "納代３件",
+    "revised": "22.9.5",
+    "note": ""
+  },
+  {
+    "name": "デンヨー",
+    "workType": "集配",
+    "noudaiCount": 3,
+    "ippanCount": 0,
+    "noudaiExtra": "納代３件ずつ追加",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "作見",
+    "absenceRule": "未",
+    "revised": "",
+    "note": ""
+  },
+  {
+    "name": "パナソニック",
+    "workType": "集配",
+    "noudaiCount": 0,
+    "ippanCount": 3,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "一般１件ずつ追加",
+    "scope": "共通",
+    "course": "岩田",
+    "absenceRule": "未",
+    "revised": "",
+    "note": ""
+  },
+  {
+    "name": "三光製作所",
+    "workType": "集荷",
+    "noudaiCount": 3,
+    "ippanCount": 0,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "稲葉",
+    "absenceRule": "納代３件",
+    "revised": "22.9.6",
+    "note": ""
+  },
+  {
+    "name": "三光製作所（身入り）",
+    "workType": "配達",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "稲葉",
+    "absenceRule": "一般１件",
+    "revised": "22.9.6",
+    "note": "身入りのみ"
+  },
+  {
+    "name": "丸和織物",
+    "workType": "集配",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "未",
+    "absenceRule": "一般２件",
+    "revised": "",
+    "note": ""
+  },
+  {
+    "name": "丸栄自動車",
+    "workType": "配達",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "傭車（折戸）",
+    "absenceRule": "一般２件",
+    "revised": "",
+    "note": ""
+  },
+  {
+    "name": "丸栄自動車",
+    "workType": "集荷",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "北野",
+    "absenceRule": "一般２件",
+    "revised": "",
+    "note": ""
+  },
+  {
+    "name": "丸開鉄工",
+    "workType": "集配",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "東",
+    "absenceRule": "一般２件",
+    "revised": "24.8.9",
+    "note": ""
+  },
+  {
+    "name": "光精工",
+    "workType": "集配",
+    "noudaiCount": 0,
+    "ippanCount": 3,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "一般１件ずつ追加",
+    "scope": "共通",
+    "course": "北村聖",
+    "absenceRule": "未",
+    "revised": "22.5.11",
+    "note": ""
+  },
+  {
+    "name": "共和産業",
+    "workType": "集配",
+    "noudaiCount": 3,
+    "ippanCount": 0,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "納代３件ずつ追加",
+    "scope": "共通",
+    "course": "針田",
+    "absenceRule": "通常件数のみ",
+    "revised": "20.6.1",
+    "note": ""
+  },
+  {
+    "name": "共和産業　別建屋",
+    "workType": "集配",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "一般１件ずつ追加",
+    "scope": "共通",
+    "course": "針田",
+    "absenceRule": "未",
+    "revised": "24.11.5",
+    "note": ""
+  },
+  {
+    "name": "加賀精機",
+    "workType": "集荷",
+    "noudaiCount": 3,
+    "ippanCount": 0,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "岩田",
+    "absenceRule": "未",
+    "revised": "",
+    "note": ""
+  },
+  {
+    "name": "北上製作所",
+    "workType": "仕分け",
+    "noudaiCount": 3,
+    "ippanCount": 0,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "北村賢",
+    "course": "",
+    "absenceRule": "特別設定のため適用外",
+    "revised": "25.5.26",
+    "note": "コマツ粟津仕分け作業に対する件数手当"
+  },
+  {
+    "name": "北上製作所　本社",
+    "workType": "集配",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "北村賢",
+    "absenceRule": "一般２件",
+    "revised": "24.9.4",
+    "note": ""
+  },
+  {
+    "name": "北上製作所　津幡",
+    "workType": "集配",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "北村賢",
+    "absenceRule": "一般２件",
+    "revised": "",
+    "note": ""
+  },
+  {
+    "name": "北上製作所　金沢(森本)",
+    "workType": "配達",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "東",
+    "absenceRule": "一般２件",
+    "revised": "25.12.1",
+    "note": ""
+  },
+  {
+    "name": "北日本テクノス",
+    "workType": "集配",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "一般１件ずつ追加",
+    "scope": "共通",
+    "course": "津田",
+    "absenceRule": "未",
+    "revised": "25.8.5",
+    "note": ""
+  },
+  {
+    "name": "北村賢児　地場手当",
+    "workType": "",
+    "noudaiCount": 3,
+    "ippanCount": 0,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "北村賢",
+    "course": "北村賢",
+    "absenceRule": "特別設定のため適用外",
+    "revised": "25.5.11",
+    "note": "会社側によるコース変更に対する協力手当　※運行希望なので地場にいる限り"
+  },
+  {
+    "name": "土肥研磨",
+    "workType": "配達",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "稲葉",
+    "course": "稲葉",
+    "absenceRule": "特別設定のため適用外",
+    "revised": "23.12.20",
+    "note": "大橋機産の配達がある時は一般１件追加"
+  },
+  {
+    "name": "土肥研磨",
+    "workType": "集荷",
+    "noudaiCount": 3,
+    "ippanCount": 0,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "稲葉・前田",
+    "absenceRule": "通常件数のみ",
+    "revised": "22.9.6",
+    "note": "雪などの影響で先出しして集荷日が減少する場合、先出しした日に+納代３件"
+  },
+  {
+    "name": "坪内",
+    "workType": "集配",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "一般１件ずつ追加",
+    "scope": "共通",
+    "course": "針田",
+    "absenceRule": "一般２件",
+    "revised": "",
+    "note": ""
+  },
+  {
+    "name": "大京本社",
+    "workType": "集配+仕分け",
+    "noudaiCount": 12,
+    "ippanCount": 0,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "澤田",
+    "course": "澤田",
+    "absenceRule": "特別設定のため適用外",
+    "revised": "23.4.27",
+    "note": "仕分け6件＋集配3件（空容器の荷卸し＋検収無し）→仕分け6件+集配3件＋空容器荷卸し・検収で3件"
+  },
+  {
+    "name": "大京本社・今江(仁大)",
+    "workType": "集配",
+    "noudaiCount": 3,
+    "ippanCount": 0,
+    "noudaiExtra": "納代３件ずつ追加",
+    "ippanExtra": "",
+    "repeatRule": "納代３件ずつ追加",
+    "scope": "共通",
+    "course": "澤田・庸車",
+    "absenceRule": "未",
+    "revised": "",
+    "note": ""
+  },
+  {
+    "name": "小前田運輸",
+    "workType": "集配",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "庸車",
+    "absenceRule": "一般２件",
+    "revised": "",
+    "note": ""
+  },
+  {
+    "name": "小松共栄",
+    "workType": "集配",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "一般１件ずつ追加",
+    "scope": "共通",
+    "course": "針田",
+    "absenceRule": "一般２件",
+    "revised": "",
+    "note": ""
+  },
+  {
+    "name": "小松電業",
+    "workType": "集配",
+    "noudaiCount": 3,
+    "ippanCount": 0,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "納代３件ずつ追加",
+    "scope": "共通",
+    "course": "津田",
+    "absenceRule": "納代３件",
+    "revised": "25.8.5",
+    "note": ""
+  },
+  {
+    "name": "小松電気化学",
+    "workType": "配達",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "東",
+    "absenceRule": "一般２件",
+    "revised": "",
+    "note": ""
+  },
+  {
+    "name": "小松電気化学",
+    "workType": "集荷",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "石高",
+    "absenceRule": "未",
+    "revised": "",
+    "note": ""
+  },
+  {
+    "name": "小松高田",
+    "workType": "配達",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "奥野",
+    "course": "奥野",
+    "absenceRule": "特別設定のため適用外",
+    "revised": "",
+    "note": "ブリヂストンの配達がある時は一般１件追加"
+  },
+  {
+    "name": "小松高田",
+    "workType": "集配",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "奥野・森・東",
+    "absenceRule": "一般２件",
+    "revised": "",
+    "note": ""
+  },
+  {
+    "name": "小松高田（コマツ小山向のみ）",
+    "workType": "集荷",
+    "noudaiCount": 0,
+    "ippanCount": 2,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "江下",
+    "absenceRule": "納代３件",
+    "revised": "変更2025.1.6",
+    "note": ""
+  },
+  {
+    "name": "小野谷機工",
+    "workType": "集配",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "",
+    "absenceRule": "未",
+    "revised": "24.8.5",
+    "note": ""
+  },
+  {
+    "name": "小野谷機工",
+    "workType": "集配",
+    "noudaiCount": 6,
+    "ippanCount": 0,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "奥野",
+    "course": "",
+    "absenceRule": "特別設定のため適用外",
+    "revised": "24.8.5",
+    "note": "サンエツの代わり"
+  },
+  {
+    "name": "岩崎工業",
+    "workType": "配達",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "一般１件ずつ追加",
+    "scope": "共通",
+    "course": "岩田",
+    "absenceRule": "一般２件",
+    "revised": "25.10.2",
+    "note": ""
+  },
+  {
+    "name": "島田鉄工",
+    "workType": "集配",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "石高・前田",
+    "absenceRule": "一般２件",
+    "revised": "",
+    "note": ""
+  },
+  {
+    "name": "島製作所",
+    "workType": "集配",
+    "noudaiCount": 0,
+    "ippanCount": 3,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "一般１件ずつ追加",
+    "scope": "共通",
+    "course": "東",
+    "absenceRule": "一般３件",
+    "revised": "",
+    "note": ""
+  },
+  {
+    "name": "帝国白土",
+    "workType": "集配",
+    "noudaiCount": 6,
+    "ippanCount": 0,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "松川",
+    "course": "松川",
+    "absenceRule": "特別設定のため適用外",
+    "revised": "2024.8.11～",
+    "note": "集荷時荷物番号照会、置き場から引き出しや入れ替えあり（大友扱い外荷物）"
+  },
+  {
+    "name": "庸車積込",
+    "workType": "庸車積込",
+    "noudaiCount": 2,
+    "ippanCount": 0,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "",
+    "absenceRule": "設定なし",
+    "revised": "",
+    "note": "庸車１台につき納代２件"
+  },
+  {
+    "name": "日吉工業",
+    "workType": "集配",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "奥野",
+    "absenceRule": "一般２件",
+    "revised": "25.8.1",
+    "note": ""
+  },
+  {
+    "name": "日吉工業（コマツ大阪）",
+    "workType": "積込",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "前田",
+    "course": "前田",
+    "absenceRule": "特別設定のため適用外",
+    "revised": "26.1.15",
+    "note": "日吉工業→コマツ大阪便　積み込み"
+  },
+  {
+    "name": "日本ドナルドソン",
+    "workType": "仕分け",
+    "noudaiCount": 3,
+    "ippanCount": 0,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "河村",
+    "course": "",
+    "absenceRule": "納代３件",
+    "revised": 24.3,
+    "note": "欠勤対応…西川さん"
+  },
+  {
+    "name": "日本ＡＭＣ",
+    "workType": "仕分け",
+    "noudaiCount": 6,
+    "ippanCount": 0,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "河村",
+    "course": "",
+    "absenceRule": "納代６件",
+    "revised": 21.7,
+    "note": "欠勤対応…北村賢さん"
+  },
+  {
+    "name": "日本ＡＭＣ",
+    "workType": "作業",
+    "noudaiCount": 9,
+    "ippanCount": 6,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "河村",
+    "course": "",
+    "absenceRule": "特別設定のため適用外",
+    "revised": "25.5.11",
+    "note": "会社側によるコース変更に対する協力手当"
+  },
+  {
+    "name": "日本ＡＭＣ",
+    "workType": "集配",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "一般１件ずつ追加",
+    "scope": "共通",
+    "course": "河村",
+    "absenceRule": "未",
+    "revised": "25.5.11",
+    "note": ""
+  },
+  {
+    "name": "日本ＡＭＣ",
+    "workType": "集配",
+    "noudaiCount": 0,
+    "ippanCount": 3,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "河村",
+    "course": "河村",
+    "absenceRule": "特別設定のため適用外",
+    "revised": "25.5.11",
+    "note": "会社側によるコース変更に対する協力手当"
+  },
+  {
+    "name": "明石合銅",
+    "workType": "集荷",
+    "noudaiCount": 0,
+    "ippanCount": 6,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "一般１件ずつ追加",
+    "scope": "共通",
+    "course": "",
+    "absenceRule": "未",
+    "revised": "",
+    "note": ""
+  },
+  {
+    "name": "明石合銅",
+    "workType": "集荷",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "江下",
+    "course": "江下",
+    "absenceRule": "特別設定のため適用外",
+    "revised": "24.8.6",
+    "note": "明石合銅第6工場稼働開始にともない作業が複雑になりその対応"
+  },
+  {
+    "name": "明石合銅",
+    "workType": "集配",
+    "noudaiCount": 11,
+    "ippanCount": 0,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "納代１件ずつ追加",
+    "scope": "江下",
+    "course": "江下",
+    "absenceRule": "特別設定のため適用外",
+    "revised": "変更23.5.11",
+    "note": "二人作業時は5件だったが売上が2万/月であった為、11件となった"
+  },
+  {
+    "name": "曽田製作所",
+    "workType": "集配",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "田中",
+    "absenceRule": "一般２件",
+    "revised": "",
+    "note": ""
+  },
+  {
+    "name": "朝の伝票仕分け",
+    "workType": "仕分け",
+    "noudaiCount": 6,
+    "ippanCount": 0,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "奥野",
+    "course": "",
+    "absenceRule": "特別設定のため適用外",
+    "revised": "25.7.23",
+    "note": "朝伝票を仕分けするためサンエツに行けない分"
+  },
+  {
+    "name": "村井索道串",
+    "workType": "集配",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "北村聖",
+    "absenceRule": "一般２件",
+    "revised": "",
+    "note": ""
+  },
+  {
+    "name": "東亜電機",
+    "workType": "配達",
+    "noudaiCount": 1,
+    "ippanCount": 0,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "納代１件ずつ追加",
+    "scope": "共通",
+    "course": "津田",
+    "absenceRule": "納代１件",
+    "revised": "変更25.10.29",
+    "note": "東亜納場4カ所に増のため件数変更（旧：一般1件）"
+  },
+  {
+    "name": "東亜電機",
+    "workType": "集荷",
+    "noudaiCount": 0,
+    "ippanCount": 10,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "一般１件ずつ追加",
+    "scope": "共通",
+    "course": "針田",
+    "absenceRule": "一般１０件",
+    "revised": "変更22.9.16",
+    "note": ""
+  },
+  {
+    "name": "東伸熱工",
+    "workType": "集配",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "田中",
+    "absenceRule": "一般２件",
+    "revised": "",
+    "note": ""
+  },
+  {
+    "name": "東和",
+    "workType": "庸車積込",
+    "noudaiCount": 3,
+    "ippanCount": 0,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "河村",
+    "absenceRule": "未",
+    "revised": "24.6.20",
+    "note": "バケット積込"
+  },
+  {
+    "name": "松井製作所",
+    "workType": "集配",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "針田",
+    "absenceRule": "一般２件",
+    "revised": "",
+    "note": ""
+  },
+  {
+    "name": "松浦機械　本社",
+    "workType": "集配",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "未",
+    "absenceRule": "一般２件",
+    "revised": "25.8.6",
+    "note": ""
+  },
+  {
+    "name": "板尾鉄工",
+    "workType": "集配",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "森・榮田",
+    "absenceRule": "担当外の工場を対応した場合一般２件【森・榮田】",
+    "revised": "2026.2.13",
+    "note": "入った回数を記入してくるのでそのまま入力　【森・・・第二・第四工場、榮田・・・本社・第三】"
+  },
+  {
+    "name": "柴田製作所",
+    "workType": "集配",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "東",
+    "absenceRule": "一般２件",
+    "revised": "24.8.9",
+    "note": ""
+  },
+  {
+    "name": "森康",
+    "workType": "配達",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "一般１件ずつ追加",
+    "scope": "共通",
+    "course": "針田",
+    "absenceRule": "一般２件",
+    "revised": "",
+    "note": ""
+  },
+  {
+    "name": "森康",
+    "workType": "集荷",
+    "noudaiCount": 3,
+    "ippanCount": 0,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "納代１件ずつ追加",
+    "scope": "共通",
+    "course": "田中",
+    "absenceRule": "納代３件",
+    "revised": "2023.2.22",
+    "note": ""
+  },
+  {
+    "name": "武田機械（福井市三尾野）",
+    "workType": "集配",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "河村",
+    "absenceRule": "未",
+    "revised": "24.9.25",
+    "note": "河村さんのコースから外れたら一般2件に変更"
+  },
+  {
+    "name": "汎建粟津",
+    "workType": "集配",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "澤田",
+    "absenceRule": "一般２件",
+    "revised": "24.8.7",
+    "note": ""
+  },
+  {
+    "name": "江沼チェン",
+    "workType": "仕分け",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "津田",
+    "course": "",
+    "absenceRule": "特別設定のため適用外",
+    "revised": "22.6.20",
+    "note": "伝票仕分け（空配達欄に件数の記載あり）"
+  },
+  {
+    "name": "江沼チェン",
+    "workType": "配達",
+    "noudaiCount": 1,
+    "ippanCount": 0,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "納代１件ずつ追加",
+    "scope": "共通",
+    "course": "津田・作見",
+    "absenceRule": "一般２件",
+    "revised": "2024.10.28",
+    "note": ""
+  },
+  {
+    "name": "江沼チェン",
+    "workType": "集荷",
+    "noudaiCount": 3,
+    "ippanCount": 0,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "納代１件ずつ追加",
+    "scope": "共通",
+    "course": "津田・作見",
+    "absenceRule": "一般２件",
+    "revised": "2024.10.28",
+    "note": ""
+  },
+  {
+    "name": "浅井鉄工",
+    "workType": "集荷",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "一般１件ずつ追加",
+    "scope": "共通",
+    "course": "津田",
+    "absenceRule": "未",
+    "revised": "25.8.5",
+    "note": ""
+  },
+  {
+    "name": "矢放BC",
+    "workType": "集配",
+    "noudaiCount": 4,
+    "ippanCount": 0,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "北村賢",
+    "absenceRule": "未",
+    "revised": "20.6.1",
+    "note": ""
+  },
+  {
+    "name": "石川可鍛",
+    "workType": "集配",
+    "noudaiCount": 0,
+    "ippanCount": 3,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "澤田",
+    "absenceRule": "通常件数のみ",
+    "revised": "2024.7.30",
+    "note": ""
+  },
+  {
+    "name": "石川可鍛",
+    "workType": "集配",
+    "noudaiCount": 3,
+    "ippanCount": 0,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "松川",
+    "course": "松川",
+    "absenceRule": "特別設定のため適用外",
+    "revised": "2024.8.11～",
+    "note": "各工場集荷時に荷物移動があるため（工場在庫その他）"
+  },
+  {
+    "name": "福井ヨドコウ",
+    "workType": "集配",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "岩田",
+    "absenceRule": "一般２件",
+    "revised": "24.8.5",
+    "note": ""
+  },
+  {
+    "name": "福井倉庫　坂井営業所",
+    "workType": "配達",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "岩田・河村・高野",
+    "absenceRule": "一般２件",
+    "revised": "26.3.16",
+    "note": "伝票は日東シンコー"
+  },
+  {
+    "name": "福井村田製作所",
+    "workType": "集配",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "一般１件ずつ追加",
+    "scope": "共通",
+    "course": "高野",
+    "absenceRule": "未",
+    "revised": "25.8.26",
+    "note": ""
+  },
+  {
+    "name": "福井鐵工",
+    "workType": "配達",
+    "noudaiCount": 2,
+    "ippanCount": 0,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "納代２件ずつ追加",
+    "scope": "共通",
+    "course": "岩田",
+    "absenceRule": "未",
+    "revised": "",
+    "note": ""
+  },
+  {
+    "name": "精研工業",
+    "workType": "集配",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "澤田",
+    "absenceRule": "未",
+    "revised": "",
+    "note": ""
+  },
+  {
+    "name": "郷商事",
+    "workType": "集配",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "",
+    "absenceRule": "一般２件",
+    "revised": "",
+    "note": ""
+  },
+  {
+    "name": "金田鉄工",
+    "workType": "集配",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "東",
+    "absenceRule": "一般２件",
+    "revised": "24.8.9",
+    "note": ""
+  },
+  {
+    "name": "金田鉄工・北上製作所金沢",
+    "workType": "",
+    "noudaiCount": 0,
+    "ippanCount": 0,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "東",
+    "course": "東",
+    "absenceRule": "特別設定のため適用外",
+    "revised": 20.12,
+    "note": "富士精機にいかなくなったため代わりに納代3件分が北上金沢か金田につく"
+  },
+  {
+    "name": "金田鉄工・柴田製作所",
+    "workType": "",
+    "noudaiCount": 0,
+    "ippanCount": 0,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "東",
+    "course": "東",
+    "absenceRule": "特別設定のため適用外",
+    "revised": 20.12,
+    "note": "富士精機にいかなくなったため代わりに納代3件分が柴田か金田につく"
+  },
+  {
+    "name": "長津工業串",
+    "workType": "集配",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "一般１件ずつ追加",
+    "scope": "共通",
+    "course": "甚田",
+    "absenceRule": "一般２件",
+    "revised": "",
+    "note": ""
+  },
+  {
+    "name": "長津工業加賀",
+    "workType": "集配",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "作見",
+    "absenceRule": "一般２件",
+    "revised": "",
+    "note": ""
+  },
+  {
+    "name": "長津工業西",
+    "workType": "仕分け",
+    "noudaiCount": 3,
+    "ippanCount": 0,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "奥野",
+    "course": "奥野",
+    "absenceRule": "特別設定のため適用外",
+    "revised": "22.11.23→変更24.7.16",
+    "note": "倉庫から長津工業分を集めたら（粟津仕分けから長津仕分けに変更）"
+  },
+  {
+    "name": "長津工業西",
+    "workType": "作業",
+    "noudaiCount": 2,
+    "ippanCount": 0,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "甚田",
+    "course": "",
+    "absenceRule": "通常件数のみ",
+    "revised": "変更24.7.10",
+    "note": "空ＰＬラップ巻き（1件→2件に変更）25.1.14～ラップ巻きは商管でするようになったため"
+  },
+  {
+    "name": "長津工業西",
+    "workType": "配達",
+    "noudaiCount": 3,
+    "ippanCount": 0,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "奥野・東",
+    "course": "奥野・東",
+    "absenceRule": "集配どちらかに通常件数　　　　　　　　+納代３件のみ【奥野・東】",
+    "revised": "22.3.11",
+    "note": "納場ごとに手卸しが必要なため"
+  },
+  {
+    "name": "長津工業西",
+    "workType": "集荷",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "奥野",
+    "course": "奥野",
+    "absenceRule": "特別設定のため適用外",
+    "revised": "23.6.20",
+    "note": "コマツ粟津のドライバーが休みなど急ぎで必要な時なので記載があればつける"
+  },
+  {
+    "name": "長津工業西",
+    "workType": "集荷",
+    "noudaiCount": 3,
+    "ippanCount": 0,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "奥野・東",
+    "course": "奥野・東",
+    "absenceRule": "集配どちらかに通常件数　　　　　　　　+納代３件のみ【奥野・東】",
+    "revised": "22.3.11",
+    "note": ""
+  },
+  {
+    "name": "長津工業西",
+    "workType": "集配",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "一般１件ずつ追加",
+    "scope": "共通",
+    "course": "奥野・東・石高",
+    "absenceRule": "一般２件",
+    "revised": "",
+    "note": ""
+  },
+  {
+    "name": "高林製作所",
+    "workType": "集配",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "江下・高野",
+    "absenceRule": "一般２件",
+    "revised": "25.7.30",
+    "note": ""
+  },
+  {
+    "name": "（株）リトラス・セラメックス",
+    "workType": "集配",
+    "noudaiCount": 0,
+    "ippanCount": 1,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "",
+    "scope": "共通",
+    "course": "奥野・作見",
+    "absenceRule": "未",
+    "revised": "",
+    "note": ""
+  },
+  {
+    "name": "ＯＴＧ",
+    "workType": "集荷",
+    "noudaiCount": 0,
+    "ippanCount": 2,
+    "noudaiExtra": "",
+    "ippanExtra": "",
+    "repeatRule": "一般２件ずつ追加",
+    "scope": "共通",
+    "course": "（高野）",
+    "absenceRule": "一般３件",
+    "revised": "",
+    "note": ""
+  }
+];
+
+    function normalize(text) {
+      return (text || "")
+        .toString()
+        .normalize("NFKC")
+        .replace(/\s+/g, "")
+        .toLowerCase();
+    }
+
+    function displayCount(item) {
+      const parts = [];
+      if (item.noudaiCount) parts.push(`納代 ${item.noudaiCount}件`);
+      if (item.ippanCount) parts.push(`一般 ${item.ippanCount}件`);
+      return parts.length ? parts.join(" / ") : "件数設定なし";
+    }
+
+    function render(items) {
+      const results = document.getElementById("results");
+      document.getElementById("hitCount").textContent = `検索結果: ${items.length}件`;
+
+      if (!items.length) {
+        results.innerHTML = '<div class="empty">該当するサプライヤが見つかりません。</div>';
+        return;
+      }
+
+      results.innerHTML = items.map(item => `
+        <div class="card">
+          <div class="title">${item.name}</div>
+          <div class="badges">
+            <span class="badge">${item.workType || "未設定"}</span>
+            <span class="badge">${displayCount(item)}</span>
+            <span class="badge">${item.scope || "共通"}</span>
+          </div>
+          <div class="rows">
+            <div class="row"><span class="label">2回目以降</span>${item.repeatRule || "なし"}</div>
+            <div class="row"><span class="label">コース</span>${item.course || "なし"}</div>
+            <div class="row"><span class="label">欠勤対応</span>${item.absenceRule || "なし"}</div>
+            <div class="row"><span class="label">備考</span>${item.note || "なし"}</div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    const input = document.getElementById("searchInput");
+    input.addEventListener("input", (e) => {
+      const q = normalize(e.target.value);
+      if (!q) {
+        render([]);
+        return;
+      }
+      const filtered = suppliers.filter(item => normalize(item.name).includes(q));
+      render(filtered);
+    });
+
+    render([]);
+  </script>
+</body>
+</html>
